@@ -2,6 +2,7 @@
 (() => {
     const ROOM_HOSTS = ["attendance.is.chibatech.ac.jp", "attendance.is.it-chiba.ac.jp"];
     const ROOM_PATH = /^\/attendance\/class_room\/(\d+)\/?$/;
+    const MAX_ZOOM = 5;
 
     const dialog = document.getElementById("scanner");
     const video = document.getElementById("scannerVideo");
@@ -12,6 +13,10 @@
     let stream = null;
     let timer = null;
     let detect = null;
+    // start() を呼ぶたびに増やし、古い呼び出しの続きは捨てる (素早く閉じて開き直したとき用)
+    let session = 0;
+    let zoom = 1;
+    let hardwareZoom = null; // カメラ自体の拡大に対応していれば { min, max }
 
     // QRの中身から教室番号を取り出す
     function roomNumber(text) {
@@ -25,6 +30,23 @@
         }
     }
 
+    // 映像の中央を拡大率に合わせて切り出し、処理を軽くするため縮小して描く
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    function drawFrame() {
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        if (!w || !h) return false;
+        const crop = hardwareZoom ? 1 : zoom;
+        const sw = w / crop;
+        const sh = h / crop;
+        const scale = Math.min(1, 640 / Math.max(sw, sh));
+        canvas.width = Math.round(sw * scale);
+        canvas.height = Math.round(sh * scale);
+        ctx.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
+        return true;
+    }
+
     // 読み取り方法の準備 (対応ブラウザは標準機能、それ以外はjsQR)
     async function getDetector() {
         if ("BarcodeDetector" in window) {
@@ -33,7 +55,8 @@
                 if (formats.includes("qr_code")) {
                     const detector = new BarcodeDetector({ formats: ["qr_code"] });
                     return async () => {
-                        const codes = await detector.detect(video);
+                        if (!drawFrame()) return [];
+                        const codes = await detector.detect(canvas);
                         return codes.map((c) => c.rawValue);
                     };
                 }
@@ -49,17 +72,8 @@
             s.onerror = reject;
             document.head.appendChild(s);
         });
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
         return async () => {
-            const w = video.videoWidth;
-            const h = video.videoHeight;
-            if (!w || !h) return [];
-            // 処理を軽くするため縮小して解析
-            const scale = Math.min(1, 640 / Math.max(w, h));
-            canvas.width = Math.round(w * scale);
-            canvas.height = Math.round(h * scale);
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            if (!drawFrame()) return [];
             const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const code = window.jsQR(img.data, img.width, img.height, {
                 inversionAttempts: "dontInvert",
@@ -67,6 +81,44 @@
             return code ? [code.data] : [];
         };
     }
+
+    // 拡大: カメラが対応していればカメラで、していなければ映像を拡大して中央を読み取る
+    function setZoom(z) {
+        zoom = Math.min(MAX_ZOOM, Math.max(1, z));
+        const track = stream && stream.getVideoTracks()[0];
+        if (hardwareZoom && track) {
+            const hz = Math.min(hardwareZoom.max, Math.max(hardwareZoom.min, zoom));
+            track.applyConstraints({ advanced: [{ zoom: hz }] }).catch(() => {});
+            video.style.transform = "";
+        } else {
+            video.style.transform = zoom > 1 ? `scale(${zoom})` : "";
+        }
+    }
+
+    // ピンチ操作
+    let pinchStart = null;
+    const distance = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    dialog.addEventListener(
+        "touchstart",
+        (e) => {
+            if (e.touches.length === 2) pinchStart = { d: distance(e.touches), zoom };
+        },
+        { passive: true },
+    );
+    dialog.addEventListener(
+        "touchmove",
+        (e) => {
+            if (e.touches.length !== 2 || !pinchStart || !result.hidden) return;
+            e.preventDefault();
+            setZoom((pinchStart.zoom * distance(e.touches)) / pinchStart.d);
+        },
+        { passive: false },
+    );
+    dialog.addEventListener("touchend", (e) => {
+        if (e.touches.length < 2) pinchStart = null;
+    });
+    // iPhoneのページ拡大のジェスチャーを止める
+    dialog.addEventListener("gesturestart", (e) => e.preventDefault());
 
     function stopCamera() {
         clearTimeout(timer);
@@ -78,8 +130,8 @@
         video.srcObject = null;
     }
 
-    async function scanLoop() {
-        if (!stream) return;
+    async function scanLoop(id) {
+        if (id !== session || !stream) return;
         try {
             for (const text of await detect()) {
                 const room = roomNumber(text);
@@ -87,6 +139,7 @@
                     stopCamera();
                     number.textContent = room;
                     result.hidden = false;
+                    dialog.classList.add("done");
                     return;
                 }
                 status.textContent = "教室のQRコードではありません";
@@ -94,54 +147,78 @@
         } catch (e) {
             // 映像の準備中などは無視して続行
         }
-        timer = setTimeout(scanLoop, 150);
+        if (id === session) timer = setTimeout(() => scanLoop(id), 150);
     }
 
     async function start() {
+        const id = ++session;
+        stopCamera();
         result.hidden = true;
+        dialog.classList.remove("done");
         status.textContent = "教室のQRコードを枠内に映してください";
+        hardwareZoom = null;
+        setZoom(1);
 
         if (!navigator.mediaDevices?.getUserMedia) {
             status.textContent = "この環境ではカメラを使用できません";
             return;
         }
+        let s;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({
+            s = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: "environment" },
                 audio: false,
             });
         } catch (e) {
-            status.textContent =
-                e && e.name === "NotAllowedError"
-                    ? "カメラの使用が許可されていません"
-                    : "カメラを起動できませんでした";
+            if (id === session) {
+                status.textContent =
+                    e && e.name === "NotAllowedError"
+                        ? "カメラの使用が許可されていません"
+                        : "カメラを起動できませんでした";
+            }
             return;
+        }
+        // 起動中に閉じられた・開き直された場合は、このカメラは使わずに止める
+        if (id !== session || !dialog.open) {
+            s.getTracks().forEach((t) => t.stop());
+            return;
+        }
+        stream = s;
+        const caps = stream.getVideoTracks()[0].getCapabilities?.() || {};
+        if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+            hardwareZoom = { min: caps.zoom.min, max: Math.min(caps.zoom.max, MAX_ZOOM) };
         }
         try {
             detect ??= await getDetector();
         } catch (e) {
-            stopCamera();
-            status.textContent = "QRリーダーを読み込めませんでした";
+            if (id === session) {
+                stopCamera();
+                status.textContent = "QRリーダーを読み込めませんでした";
+            }
             return;
         }
-        // 起動中に閉じられた場合
-        if (!dialog.open) {
-            stopCamera();
-            return;
-        }
+        if (id !== session || !dialog.open) return;
         video.srcObject = stream;
         await video.play().catch(() => {});
-        scanLoop();
+        scanLoop(id);
     }
 
     function close() {
         dialog.close();
     }
 
-    dialog.addEventListener("close", stopCamera);
+    dialog.addEventListener("close", () => {
+        session++;
+        stopCamera();
+    });
     document.getElementById("scannerClose").addEventListener("click", close);
     document.getElementById("scannerResultClose").addEventListener("click", close);
     document.getElementById("scannerRetry").addEventListener("click", start);
+    document.getElementById("scannerAttend").addEventListener("click", () => {
+        const room = number.textContent;
+        close();
+        window.attendRoom(room);
+    });
 
     window.openScanner = () => {
         dialog.showModal();

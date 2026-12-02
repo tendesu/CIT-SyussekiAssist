@@ -10,23 +10,33 @@
         <link rel="preconnect" href="https://attendance.is.chibatech.ac.jp" />
 
         <style>
+            /* どのページもスクロールさせない */
+            html {
+                height: 100%;
+                overflow: hidden;
+                overscroll-behavior: none;
+                background: #f0f0f0;
+            }
+
             body {
                 font-family: sans-serif;
                 display: flex;
                 flex-direction: column;
                 height: 100vh;
+                height: 100dvh;
                 margin: 0;
                 background: #f0f0f0;
                 color: #000;
                 overflow: hidden;
+                overscroll-behavior: none;
             }
 
+            /* 上部を背景色で塗る (透明だとiPhoneで上の方がぼやけて見える) */
             header {
-                position: fixed;
-                top: 0;
-                width: 100%;
+                flex: none;
                 text-align: center;
                 padding: 15px 0;
+                background: #f0f0f0;
             }
 
             h1 {
@@ -41,10 +51,10 @@
                 justify-content: center;
                 align-items: center;
                 flex: 1;
+                min-height: 0;
                 width: 100%;
                 box-sizing: border-box;
-                /* 上の見出しと下のリンクの間で中央に置く */
-                padding: 64px 16px 120px;
+                padding: 8px 16px;
             }
 
             /* 番号を入力して出席するカードと、履歴から出席するカード */
@@ -79,7 +89,7 @@
                 height: 50px;
                 padding: 0 12px;
                 font-size: 26px;
-                font-weight: 700;
+                font-weight: 500;
                 letter-spacing: 0.06em;
                 text-align: center;
                 color: #000;
@@ -102,7 +112,7 @@
             }
 
             input::placeholder {
-                color: #b5b8c8;
+                color: #ccced9;
             }
 
             .card #goButton {
@@ -110,7 +120,7 @@
                 margin: 0;
                 padding: 0;
                 font-size: 19px;
-                font-weight: 700;
+                font-weight: 500;
                 letter-spacing: 0.2em;
                 border-radius: 10px;
             }
@@ -131,15 +141,14 @@
             }
 
             .bottom-links {
-                position: fixed;
-                left: 50%;
-                bottom: 52px;
-                transform: translateX(-50%);
-                width: min(calc(100vw - 24px), 960px);
+                flex: none;
+                box-sizing: border-box;
+                width: min(100%, 960px);
+                margin: 0 auto;
+                padding: 0 12px;
                 display: grid;
                 grid-template-columns: repeat(5, minmax(0, 1fr));
                 gap: clamp(8px, 2vw, 18px);
-                z-index: 2;
             }
 
             .bottom-link {
@@ -184,9 +193,8 @@
 
             @media (max-width: 560px) {
                 .bottom-links {
-                    width: calc(100vw - 16px);
+                    padding: 0 8px;
                     gap: 6px;
-                    bottom: 48px;
                 }
 
                 .bottom-link-icon {
@@ -200,13 +208,10 @@
             }
 
             footer {
-                position: fixed;
-                bottom: 0;
-                box-sizing: border-box;
-                width: 100%;
+                flex: none;
                 text-align: center;
                 font-size: 12px;
-                padding: 10px 5px;
+                padding: 6px 5px max(6px, env(safe-area-inset-bottom));
                 color: #ccc;
                 line-height: 1.4;
                 word-break: keep-all;
@@ -284,15 +289,31 @@
 
             /* QRリーダー */
             .scanner {
-                width: 100%;
-                height: 100%;
+                position: fixed;
+                inset: 0;
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
                 max-width: none;
                 max-height: none;
                 margin: 0;
                 padding: 0;
                 border: none;
+                overflow: hidden;
                 background: #000;
                 color: #fff;
+                /* ピンチ操作でページ自体が拡大されないように */
+                touch-action: none;
+            }
+
+            .scanner::backdrop {
+                background: #000;
+            }
+
+            /* 読み取り後は画面全体を明るい背景で塗る */
+            .scanner.done,
+            .scanner.done::backdrop {
+                background: #f0f0f0;
             }
 
             .scanner video {
@@ -301,7 +322,9 @@
                 width: 100%;
                 height: 100%;
                 object-fit: cover;
+                transform-origin: center;
             }
+
 
             .scanner-frame {
                 position: absolute;
@@ -362,10 +385,29 @@
                 color: #30386c;
             }
 
+            .scanner-result button {
+                width: min(80vw, 280px);
+                height: 50px;
+                margin: 0;
+                padding: 0;
+                font-size: 18px;
+                border-radius: 10px;
+            }
+
+            .scanner-result #scannerAttend {
+                margin-top: 12px;
+            }
+
+            .scanner-result #scannerRetry,
             .scanner-result .scanner-close {
                 background: transparent;
                 color: #30386c;
-                border: 2px solid #30386c;
+                border: 1.5px solid #30386c;
+            }
+
+            .scanner-result .scanner-close {
+                position: static;
+                transform: none;
             }
 
             /* 今の時間に出席できる過去の教室 */
@@ -444,9 +486,6 @@
 
             /* 高さの低い画面では詰めて表示 */
             @media (max-height: 620px) {
-                main {
-                    padding-top: 56px;
-                }
                 .entry {
                     gap: 8px;
                 }
@@ -501,9 +540,20 @@
 
             /* ダークモード */
             @media (prefers-color-scheme: dark) {
-                body {
+                html,
+                body,
+                header {
                     background: #121212;
+                }
+                body {
                     color: #fff;
+                }
+                input::placeholder {
+                    color: #55586a;
+                }
+                .scanner.done,
+                .scanner.done::backdrop {
+                    background: #121212;
                 }
                 .menu-button {
                     color: #fff;
@@ -530,6 +580,7 @@
                 h1 {
                     color: #9aa2e0;
                 }
+                .scanner-result #scannerRetry,
                 .scanner-result .scanner-close {
                     color: #fff;
                     border-color: #9aa2e0;
@@ -643,6 +694,7 @@
             <div class="scanner-result" id="scannerResult" hidden>
                 <span class="scanner-result-label">教室番号</span>
                 <span class="scanner-result-number" id="scannerNumber"></span>
+                <button id="scannerAttend">この番号で出席</button>
                 <button id="scannerRetry">もう一度読み取る</button>
                 <button class="scanner-close" id="scannerResultClose">閉じる</button>
             </div>
@@ -738,16 +790,21 @@
         <script>
             const input = document.getElementById("numberInput");
             const button = document.getElementById("goButton");
+            let swUpdated = false;
 
             // Enterで出席するとchangeも起きるので、移動は1回だけにする
+            // (ホーム画面アプリでは出席ページが別画面で開き戻る合図が来ないことがあるので、少し待てば解除)
             let leaving = false;
             function go(room) {
                 if (leaving) return;
                 leaving = true;
+                setTimeout(() => (leaving = false), 1500);
                 addHistory(room);
                 window.location.href =
                     "https://attendance.is.chibatech.ac.jp/attendance/class_room/" + room;
             }
+            // QRリーダーの「この番号で出席」から使う
+            window.attendRoom = go;
 
             function jump() {
                 const value = input.value.trim();
@@ -826,6 +883,8 @@
             let qrLoading;
             document.getElementById("scanButton").addEventListener("click", () => {
                 setMenu(false);
+                // 新しい版に切り替わった後は、読み直してから使う
+                if (swUpdated) return location.reload();
                 qrLoading ??= new Promise((resolve, reject) => {
                     const s = document.createElement("script");
                     s.src = "qr.js";
@@ -881,7 +940,19 @@
             // オフラインキャッシュ
             if ("serviceWorker" in navigator) {
                 navigator.serviceWorker.register("sw.js");
+                // 新しい版に切り替わったら、古いページと新しいファイルが混ざらないよう、
+                // 次にアプリへ戻ってきたときに読み直す (初めて入ったときは除く)
+                const hadController = !!navigator.serviceWorker.controller;
+                navigator.serviceWorker.addEventListener("controllerchange", () => {
+                    if (hadController) swUpdated = true;
+                });
+                document.addEventListener("visibilitychange", () => {
+                    if (swUpdated && !document.hidden) location.reload();
+                });
             }
+
+            // ホーム画面アプリでは縦画面に固定 (対応している端末のみ)
+            screen.orientation?.lock?.("portrait").catch(() => {});
         </script>
     </body>
 </html>

@@ -1,5 +1,5 @@
 // ファイルを更新したらVERSIONを上げる
-const VERSION = "v26";
+const VERSION = "v28";
 const CACHE = "cit-syusseki-" + VERSION;
 
 const ASSETS = [
@@ -15,21 +15,30 @@ const ASSETS = [
     "./link/icon/lite/bus.png",
     "./link/icon/lite/siryou.png",
 ];
+// ブラウザ内蔵のQR読み取りがない端末 (iPhoneなど) ではjsQRも持っておく
+if (!("BarcodeDetector" in self)) ASSETS.push("./lib/jsQR.min.js");
 const ROOT = new URL("./", location).href;
 
 self.addEventListener("install", (e) => {
-    e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+    // ブラウザのHTTPキャッシュを通さず、必ず最新のファイルを取る
+    e.waitUntil(
+        caches
+            .open(CACHE)
+            .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))),
+    );
     self.skipWaiting();
 });
 
-// 古いバージョンのキャッシュを削除
+// 古いバージョンのキャッシュを削除 (同じ github.io の他のアプリのキャッシュには触らない)
 self.addEventListener("activate", (e) => {
     e.waitUntil(
         caches
             .keys()
             .then((keys) =>
                 Promise.all(
-                    keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)),
+                    keys
+                        .filter((k) => k.startsWith("cit-syusseki-") && k !== CACHE)
+                        .map((k) => caches.delete(k)),
                 ),
             )
             .then(() => self.clients.claim()),

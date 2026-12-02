@@ -3,6 +3,7 @@
   "short_name": "CIT出席",
   "start_url": "./index.html",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f0f0f0",
   "theme_color": "#30386C",
   "icons": [

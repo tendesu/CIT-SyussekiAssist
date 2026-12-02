@@ -1,8 +1,9 @@
 // 出席履歴 (index.html・history.html共通)
-// history: [{ room: "632", time: 入力した時刻(ms) }]
-// historyDays: 保存日数 (期限ちょうどに消えないよう週数+1日)
-const HISTORY_KEY = "history";
-const DAYS_KEY = "historyDays";
+// cit-syusseki:history: [{ room: "632", time: 入力した時刻(ms) }]
+// cit-syusseki:historyDays: 保存日数 (期限ちょうどに消えないよう週数+1日)
+// 同じ github.io 上の他のアプリと名前がぶつからないよう、アプリ名を付けて保存する
+const HISTORY_KEY = "cit-syusseki:history";
+const DAYS_KEY = "cit-syusseki:historyDays";
 const DEFAULT_DAYS = 22;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -15,6 +16,27 @@ const AFTER = 60;
 // 時間割・出席ボタンに使うのは8:00〜18:59の出席だけ (19:00〜翌7:59の記録は保存だけ)
 const SHOW_FROM = 8;
 const SHOW_UNTIL = 19;
+
+// 以前の名前 (history, historyDays) で保存していたものを引き継ぐ
+(function migrateKeys() {
+    try {
+        if (localStorage.getItem(HISTORY_KEY) === null) {
+            const old = JSON.parse(localStorage.getItem("history"));
+            const ours = (h) => h && typeof h.room === "string" && typeof h.time === "number";
+            if (Array.isArray(old) && old.every(ours)) {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(old));
+                localStorage.removeItem("history");
+                const days = localStorage.getItem("historyDays");
+                if (days !== null) {
+                    localStorage.setItem(DAYS_KEY, days);
+                    localStorage.removeItem("historyDays");
+                }
+            }
+        }
+    } catch (e) {
+        // 読めないものは引き継がない
+    }
+})();
 
 function inShowHours(time) {
     const h = new Date(time).getHours();
@@ -59,10 +81,10 @@ function loadHistory() {
 
 function addHistory(room) {
     const list = loadHistory();
-    const last = list[list.length - 1];
-    // Enterとchangeで二重に記録しないように
-    if (last && last.room === room && Date.now() - last.time < 5 * 60 * 1000) return;
-    list.push({ room, time: Date.now() });
+    const now = Date.now();
+    // 同じ教室を5分以内にもう一度入力しても二重に記録しない
+    if (list.some((h) => h.room === room && now - h.time < 5 * 60 * 1000)) return;
+    list.push({ room, time: now });
     saveHistory(list);
 }
 
