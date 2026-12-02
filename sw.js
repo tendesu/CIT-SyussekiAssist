@@ -1,5 +1,5 @@
 // ファイルを更新したらVERSIONを上げる (メニュー内の版の表示はここから取得する)
-const VERSION = "v58";
+const VERSION = "v61";
 const CACHE = "cit-syusseki-" + VERSION;
 
 const ASSETS = [

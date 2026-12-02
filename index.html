@@ -450,7 +450,37 @@
                 padding: 14px 18px 4px;
             }
 
+            /* 1件ごとの行。左にスワイプすると、後ろの削除ボタンが見える */
+            .suggest-row {
+                position: relative;
+                overflow: hidden;
+                touch-action: pan-y;
+            }
+
+            .suggest-row + .suggest-row {
+                border-top: 1px solid #ececf2;
+            }
+
+            /* 赤い部分は行の裏側全体に敷き、「削除」の文字は見えている部分の中央に置く */
+            .suggest-delete {
+                position: absolute;
+                inset: 0;
+                font-size: 15px;
+                color: #fff;
+                background: #e5484d;
+            }
+
+            .suggest-delete span {
+                position: absolute;
+                top: 50%;
+                right: 0;
+                transform: translateY(-50%);
+                white-space: nowrap;
+                transition: right 0.2s;
+            }
+
             .suggest-button {
+                position: relative;
                 display: flex;
                 align-items: center;
                 gap: 12px;
@@ -460,13 +490,15 @@
                 padding: 0 18px;
                 font-size: 15px;
                 text-align: left;
-                background: transparent;
+                background: #fff;
                 color: #30386c;
                 border-radius: 0;
+                transition: transform 0.2s;
             }
 
-            .suggest-button + .suggest-button {
-                border-top: 1px solid #ececf2;
+            .suggest-row.dragging .suggest-button,
+            .suggest-row.dragging .suggest-delete span {
+                transition: none;
             }
 
             .suggest-button:hover,
@@ -554,18 +586,39 @@
                 color: #999;
             }
 
-            /* 通知 (共有、QRリーダーの読み込み失敗) */
+            /* 通知 (共有、QRリーダーの読み込み失敗、履歴の削除) */
             .toast {
+                display: flex;
+                align-items: center;
+                gap: 14px;
                 position: fixed;
                 left: 50%;
                 bottom: 140px;
                 z-index: 12;
                 transform: translateX(-50%);
+                width: max-content;
+                max-width: calc(100vw - 32px);
+                box-sizing: border-box;
                 padding: 10px 18px;
                 font-size: 14px;
                 background: rgba(0, 0, 0, 0.8);
                 color: #fff;
                 border-radius: 8px;
+            }
+
+            .toast[hidden] {
+                display: none;
+            }
+
+            .toast-undo {
+                flex: none;
+                margin: 0;
+                padding: 0;
+                font-size: 14px;
+                font-weight: 700;
+                white-space: nowrap;
+                color: #9aa2e0;
+                background: transparent;
             }
 
             /* ダークモード */
@@ -640,7 +693,10 @@
                 .suggest-button {
                     color: #c5cbf5;
                 }
-                .suggest-button + .suggest-button {
+                .suggest-button {
+                    background: #1e1e1e;
+                }
+                .suggest-row + .suggest-row {
                     border-color: #2c2c32;
                 }
                 .suggest-button:hover,
@@ -872,19 +928,97 @@
                 const list = document.getElementById("suggestList");
                 list.replaceChildren();
                 rooms.forEach((room) => {
-                    const b = document.createElement("button");
-                    b.className = "suggest-button";
-                    b.innerHTML =
+                    const row = document.createElement("div");
+                    row.className = "suggest-row";
+                    row.innerHTML =
+                        '<div class="suggest-delete" aria-hidden="true"><span>削除</span></div>' +
+                        '<button class="suggest-button">' +
                         '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
                         '<path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 3" /></svg>' +
                         '<span class="suggest-text"><span class="suggest-room"></span>に出席</span>' +
-                        '<span class="suggest-chevron" aria-hidden="true">›</span>';
-                    b.querySelector(".suggest-room").textContent = room;
-                    b.addEventListener("click", () => go(room));
-                    list.appendChild(b);
+                        '<span class="suggest-chevron" aria-hidden="true">›</span></button>';
+                    row.querySelector(".suggest-room").textContent = room;
+                    const b = row.querySelector(".suggest-button");
+                    b.addEventListener("click", (e) => {
+                        // スワイプした直後のタップでは出席しない
+                        if (swiped) {
+                            e.preventDefault();
+                            swiped = false;
+                            return;
+                        }
+                        go(room);
+                    });
+                    addSwipe(row, b, room);
+                    list.appendChild(row);
                 });
                 box.hidden = rooms.length === 0;
             }
+            // 左にスワイプして、行の幅の6割より先で指を離すと削除する
+            let swiped = false;
+            // 行を x px (左が負) ずらし、「削除」の文字を見えている赤い部分の中央に置く
+            function slide(row, x) {
+                const label = row.querySelector(".suggest-delete span");
+                row.querySelector(".suggest-button").style.transform = x ? `translateX(${x}px)` : "";
+                label.style.right = `${(-x - label.offsetWidth) / 2}px`;
+            }
+            function addSwipe(row, b, room) {
+                let start = null;
+                b.addEventListener("pointerdown", (e) => {
+                    start = { x: e.clientX, y: e.clientY, moving: false };
+                    swiped = false;
+                });
+                b.addEventListener("pointermove", (e) => {
+                    if (!start) return;
+                    const dx = e.clientX - start.x;
+                    const dy = e.clientY - start.y;
+                    if (!start.moving) {
+                        if (Math.abs(dx) < 10) return;
+                        // 縦の動きの方が大きければスワイプとして扱わない
+                        if (Math.abs(dy) > Math.abs(dx)) return (start = null);
+                        start.moving = true;
+                        swiped = true;
+                        row.classList.add("dragging");
+                        b.setPointerCapture(e.pointerId);
+                    }
+                    slide(row, Math.min(0, Math.max(-row.clientWidth, dx)));
+                });
+                const end = () => {
+                    if (!start) return;
+                    const moving = start.moving;
+                    start = null;
+                    row.classList.remove("dragging");
+                    if (!moving) return;
+                    const x = new DOMMatrix(getComputedStyle(b).transform).m41;
+                    if (x < -row.clientWidth * 0.6) {
+                        // 行を左へ滑らせて消してから削除する (指を離した操作の途中で行を消さない)
+                        slide(row, -row.clientWidth);
+                        setTimeout(() => deleteSuggestion(room), 200);
+                    } else {
+                        slide(row, 0);
+                    }
+                };
+                b.addEventListener("pointerup", end);
+                b.addEventListener("pointercancel", end);
+            }
+
+            // 今ボタンが出ている理由の記録 (同じ教室・同じ曜日・今の時間帯) だけを消し、元に戻せるようにする
+            function deleteSuggestion(room) {
+                const list = loadHistory();
+                const times = new Set(
+                    classify(list, true)
+                        .filter((c) => c.room === room && canAttendNow(c))
+                        .flatMap((c) => c.items.map((x) => x.time)),
+                );
+                const removed = list.filter((h) => h.room === room && times.has(h.time));
+                saveHistory(list.filter((h) => !(h.room === room && times.has(h.time))));
+                showSuggestions();
+                showToast(`${room}の履歴を削除しました`, "元に戻す", () => {
+                    const now = loadHistory();
+                    saveHistory([...now, ...removed].sort((a, b) => a.time - b.time));
+                    showSuggestions();
+                });
+            }
+
             showSuggestions();
             // 戻る操作で表示されたとき・アプリに戻ってきたとき・開いたままでも1分で更新
             window.addEventListener("pageshow", (e) => {
@@ -1020,11 +1154,21 @@
             // 通知表示
             const toast = document.getElementById("toast");
             let toastTimer;
-            function showToast(text) {
+            function showToast(text, actionLabel, action) {
                 toast.textContent = text;
+                if (actionLabel) {
+                    const b = document.createElement("button");
+                    b.className = "toast-undo";
+                    b.textContent = actionLabel;
+                    b.addEventListener("click", () => {
+                        toast.hidden = true;
+                        action();
+                    });
+                    toast.appendChild(b);
+                }
                 toast.hidden = false;
                 clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => (toast.hidden = true), 2500);
+                toastTimer = setTimeout(() => (toast.hidden = true), actionLabel ? 5000 : 2500);
             }
 
             // オフラインキャッシュ
