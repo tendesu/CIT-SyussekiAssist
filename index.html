@@ -813,8 +813,19 @@
                 leaving = true;
                 setTimeout(() => (leaving = false), 1500);
                 addHistory(room);
-                window.location.href =
-                    "https://attendance.is.chibatech.ac.jp/attendance/class_room/" + room;
+                const url = "https://attendance.is.chibatech.ac.jp/attendance/class_room/" + room;
+                // ホーム画面アプリでは、ブックマークと同じく新しい画面で開く
+                // (同じ画面で移動すると、iPhoneが戻ったときにアプリの表示領域を縮めたまま復元するため)
+                const standalone =
+                    matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+                if (standalone) {
+                    const win = window.open(url, "_blank");
+                    if (win) {
+                        win.opener = null;
+                        return;
+                    }
+                }
+                window.location.href = url;
             }
             // QRリーダーの「この番号で出席」から使う
             window.attendRoom = go;
