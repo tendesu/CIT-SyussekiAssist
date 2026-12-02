@@ -12,7 +12,7 @@
         <meta name="theme-color" content="#30386C" />
 
         <style>
-            /* どのページもスクロール・拡大させない (時間割は画面の高さに合わせる) */
+            /* どのページもスクロール・拡大させない */
             html {
                 height: 100%;
                 overflow: hidden;
@@ -84,7 +84,7 @@
                 width: 100%;
                 max-width: 640px;
                 margin: 0 auto;
-                padding: 0 12px max(12px, env(safe-area-inset-bottom));
+                padding: 0 12px max(28px, env(safe-area-inset-bottom));
             }
 
             .settings {
@@ -125,9 +125,9 @@
             /* 時間割 */
             .timetable {
                 --row: 46px;
-                flex: 1;
-                min-height: 0;
-                align-content: start;
+                flex: none;
+                width: 90%;
+                margin: 0 auto;
                 display: grid;
                 grid-template-columns: 40px repeat(var(--days), minmax(0, 1fr));
                 background: #fff;
@@ -138,7 +138,7 @@
 
             .day-head {
                 padding: 8px 0;
-                font-size: 14px;
+                font-size: 13px;
                 font-weight: 700;
                 text-align: center;
                 border-bottom: 1px solid #ddd;
@@ -163,7 +163,7 @@
             }
 
             .time b {
-                font-size: 13px;
+                font-size: 12px;
                 color: #000;
             }
 
@@ -199,7 +199,7 @@
                 justify-content: center;
                 margin: 0;
                 padding: 2px;
-                font-size: 15px;
+                font-size: 14px;
                 font-weight: 700;
                 color: #fff;
                 background: #30386c;
@@ -210,7 +210,7 @@
 
             /* 重なって低くなった授業 */
             .class.compact {
-                font-size: 13px;
+                font-size: 12px;
                 line-height: 1;
                 border-width: 1px;
             }
@@ -219,17 +219,11 @@
             @media (max-width: 360px) {
                 .class {
                     padding: 0;
-                    font-size: 13px;
-                }
-                .class.compact {
                     font-size: 12px;
                 }
-            }
-
-            .empty {
-                margin: 0 0 12px;
-                text-align: center;
-                color: #666;
+                .class.compact {
+                    font-size: 11px;
+                }
             }
 
             /* 授業の詳細 */
@@ -333,7 +327,6 @@
                     color: #9aa2e0;
                 }
                 .time,
-                .empty,
                 .sheet ul {
                     color: #aaa;
                 }
@@ -374,7 +367,6 @@
                 </label>
                 <button id="clearAll">すべて削除</button>
             </div>
-            <p class="empty" id="empty" hidden>時間割に出す履歴はありません</p>
             <div class="timetable" id="timetable"></div>
         </main>
 
@@ -504,18 +496,19 @@
                     }
                     table.appendChild(col);
                 }
-                document.getElementById("empty").hidden = classes.length > 0;
                 fitRows();
                 updateNow();
             }
 
-            // 時間割の10行が画面に収まるように1行の高さを決める
+            // 時間割の10行が、残りの高さの約9割に収まるように1行の高さを決める
+            const main = document.querySelector("main");
             function fitRows() {
                 const head = table.querySelector(".day-head");
-                const rest = table.clientHeight - (head ? head.offsetHeight : 0);
-                table.style.setProperty("--row", `${Math.max(24, Math.floor(rest / 10))}px`);
+                const bottom = main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+                const rest = bottom - table.getBoundingClientRect().top - (head ? head.offsetHeight : 0);
+                table.style.setProperty("--row", `${Math.max(24, Math.floor((rest * 0.9) / 10))}px`);
             }
-            new ResizeObserver(fitRows).observe(table);
+            new ResizeObserver(fitRows).observe(main);
 
             // 今日の曜日と今の時限に色を付ける
             const mark = document.createElement("div");

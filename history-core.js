@@ -111,7 +111,12 @@ function classify(list, all = false) {
         if (!all && !show) continue;
         const d = new Date(h.time);
         const day = d.getDay();
-        const starts = startCandidates(d.getHours() * 60 + d.getMinutes(), show);
+        const min = d.getHours() * 60 + d.getMinutes();
+        let starts = startCandidates(min, show);
+        // 8時台の記録は時間割では1限だが、出席ボタンは通常の決まりで考えた時間帯 (8:00開始など) にも出す
+        if (all && show && d.getHours() < FIRST_START) {
+            starts = [...new Set([...startCandidates(min, false), ...starts])].sort((x, y) => x - y);
+        }
         const key = `${h.room}|${day}|${starts}`;
         if (!classes.has(key)) classes.set(key, { room: h.room, day, starts, items: [] });
         classes.get(key).items.push({ time: h.time });
