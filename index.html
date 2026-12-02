@@ -13,6 +13,13 @@
         <meta name="theme-color" content="#30386C" />
         <!-- 出席ページへの接続を事前に確立 -->
         <link rel="preconnect" href="https://attendance.is.chibatech.ac.jp" />
+        <script>
+            // Chromeの「インストール画面を出せる」という合図を、読み込みの最初から受け取っておく
+            window.addEventListener("beforeinstallprompt", (e) => {
+                e.preventDefault();
+                window.installPromptEvent = e;
+            });
+        </script>
 
         <style>
             /* どのページもスクロール・拡大させない */
@@ -172,6 +179,7 @@
                 text-decoration: none;
             }
 
+
             .bottom-link-icon {
                 width: 34px;
                 height: 34px;
@@ -218,6 +226,7 @@
                     font-size: 10px;
                 }
             }
+
 
             footer {
                 flex: none;
@@ -621,6 +630,134 @@
                 background: transparent;
             }
 
+            /* アプリとしてインストールするカード (インストールしていないときだけ表示) */
+            .install {
+                padding: 0;
+                overflow: hidden;
+            }
+
+            .install[hidden] {
+                display: none;
+            }
+
+            .install-button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                width: 100%;
+                height: 54px;
+                margin: 0;
+                padding: 0 18px;
+                font-size: 15px;
+                color: #30386c;
+                background: transparent;
+                border-radius: 0;
+            }
+
+            .install-button:active {
+                background: #e4e6f0;
+            }
+
+            .install-button img {
+                border-radius: 7px;
+            }
+
+            /* インストールの手順 */
+            /* 位置は開くときに、閉じるボタンが「履歴がないときのインストールボタン」の高さに来るように合わせる */
+            .install-guide {
+                box-sizing: border-box;
+                width: min(100% - 32px, 360px);
+                padding: 16px 18px 18px;
+                border: none;
+                border-radius: 16px;
+                background: #fff;
+                color: #000;
+            }
+
+            .install-guide::backdrop {
+                background: rgba(0, 0, 0, 0.4);
+            }
+
+            .install-guide h2 {
+                margin: 0 0 10px;
+                font-size: 18px;
+                color: #30386c;
+            }
+
+            .install-guide p {
+                margin: 0 0 8px;
+                font-size: 15px;
+                line-height: 1.9;
+            }
+
+            .install-guide .icon {
+                width: 20px;
+                height: 20px;
+                vertical-align: -4px;
+                color: #30386c;
+            }
+
+            /* iPhoneの画面に出てくる項目の見本 (文と同じくらいの高さで並べる) */
+            .install-guide .sample {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                padding: 0 8px;
+                line-height: 1.7;
+                font-size: 14px;
+                white-space: nowrap;
+                vertical-align: middle;
+                color: #000;
+                background: #eeeef0;
+                border-radius: 6px;
+            }
+
+            .install-guide .sample .icon {
+                width: 16px;
+                height: 16px;
+                vertical-align: 0;
+                color: #000;
+            }
+
+            /* 「Webアプリとして開く」のスイッチ (オン) */
+            .install-guide .switch {
+                display: inline-block;
+                width: 26px;
+                height: 16px;
+                border-radius: 8px;
+                background: #34c759;
+                position: relative;
+            }
+
+            .install-guide .switch::after {
+                content: "";
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: #fff;
+            }
+
+            /* 右上の「追加」 (青地に白い文字) */
+            .install-guide .sample.add-sample {
+                font-weight: 700;
+                color: #fff;
+                background: #007aff;
+            }
+
+            .install-guide button {
+                display: block;
+                width: 100%;
+                height: 44px;
+                margin: 12px 0 0;
+                padding: 0;
+                font-size: 16px;
+                border-radius: 10px;
+            }
+
             /* ダークモード */
             @media (prefers-color-scheme: dark) {
                 html,
@@ -714,6 +851,31 @@
                 }
                 .bottom-link-label {
                     color: #fff;
+                }
+                .install-guide {
+                    background: #1e1e1e;
+                    color: #fff;
+                }
+                .install-guide h2,
+                .install-guide .icon {
+                    color: #9aa2e0;
+                }
+                .install-guide .sample {
+                    color: #fff;
+                    background: #3a3a3c;
+                }
+                .install-guide .sample .icon {
+                    color: #fff;
+                }
+                .install-guide .sample.add-sample {
+                    color: #fff;
+                    background: #0a84ff;
+                }
+                .install-button {
+                    color: #c5cbf5;
+                }
+                .install-button:active {
+                    background: #303038;
                 }
                 /* input {
         border: 2px solid #5a5f9e;
@@ -816,6 +978,12 @@
                     <h2 class="card-title">履歴から出席</h2>
                     <div id="suggestList"></div>
                 </div>
+                <div class="card install" id="installCard" hidden>
+                    <button class="install-button" id="installButton">
+                        <img src="icon-180-syusseki.png" alt="" width="28" height="28" />
+                        アプリをインストールする
+                    </button>
+                </div>
             </div>
         </main>
 
@@ -877,6 +1045,12 @@
             </a>
         </nav>
 
+        <dialog class="install-guide" id="installGuide">
+            <h2>ホーム画面に追加</h2>
+            <div id="installSteps"></div>
+            <button id="installGuideClose">閉じる</button>
+        </dialog>
+
         <footer>
             このツールの利用によって生じるいかなる問題について、<wbr />制作者は一切の責任を負いません。
         </footer>
@@ -898,9 +1072,7 @@
                 const url = "https://attendance.is.chibatech.ac.jp/attendance/class_room/" + room;
                 // ホーム画面アプリでは、ブックマークと同じく新しい画面で開く
                 // (同じ画面で移動すると、iPhoneが戻ったときにアプリの表示領域を縮めたまま復元するため)
-                const standalone =
-                    matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-                if (standalone) {
+                if (isStandalone()) {
                     const win = window.open(url, "_blank");
                     if (win) {
                         win.opener = null;
@@ -911,6 +1083,11 @@
             }
             // QRリーダーの「この番号で出席」から使う
             window.attendRoom = go;
+
+            // ホーム画面アプリ (インストールしたPWA) として開いているか
+            function isStandalone() {
+                return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+            }
 
             function jump() {
                 const value = input.value.trim();
@@ -1170,6 +1347,76 @@
                 clearTimeout(toastTimer);
                 toastTimer = setTimeout(() => (toast.hidden = true), actionLabel ? 5000 : 2500);
             }
+
+            // インストールしていなければ、アプリとしてインストールするカードを出す
+            const installCard = document.getElementById("installCard");
+            const installButton = document.getElementById("installButton");
+            const installGuide = document.getElementById("installGuide");
+            // アプリとして開いていないときだけ出す
+            installCard.hidden = isStandalone();
+            window.addEventListener("appinstalled", () => (installCard.hidden = true));
+            installButton.addEventListener("click", async () => {
+                // Android・PCのChromeなどは、標準のインストール画面を出せる (一度出すと、ページを開き直すまでは出せない)
+                const installPrompt = window.installPromptEvent;
+                if (installPrompt) {
+                    installPrompt.prompt();
+                    const { outcome } = await installPrompt.userChoice;
+                    window.installPromptEvent = null;
+                    if (outcome === "accepted") installCard.hidden = true;
+                    return;
+                }
+                // 標準のインストール画面がない端末では手順を説明する
+                const ua = navigator.userAgent;
+                const share =
+                    '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4" />' +
+                    '<path d="M8.5 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2.5" /></svg>';
+                let steps;
+                if (/Line\/|Instagram|FBAN|FBAV|Twitter/.test(ua)) {
+                    steps =
+                        "<p>このアプリの中のブラウザでは追加できません。</p>" +
+                        "<p>メニューから「ブラウザで開く」(iPhoneはSafari) を選び、開いたページで追加してください。</p>";
+                } else if (/iPhone|iPad|iPod/.test(ua)) {
+                    // iPhoneの画面に出てくる項目と同じ見た目で示す
+                    const addRow =
+                        '<span class="sample"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+                        '<rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>' +
+                        "ホーム画面に追加</span>";
+                    const webApp = '<span class="sample">Webアプリとして開く <span class="switch"></span></span>';
+                    const addButton = '<span class="sample add-sample">追加</span>';
+                    steps =
+                        `<p>1. 共有ボタン ${share} を押します。</p>` +
+                        `<p>2. ${addRow} を探して押します。</p>` +
+                        `<p>3. ${webApp} はオンのまま、右上の ${addButton} を押します。</p>`;
+                } else if (/Macintosh/.test(ua)) {
+                    steps = `<p>Safariの共有ボタン ${share} から「Dockに追加」を選びます。</p>`;
+                } else {
+                    steps =
+                        "<p>ブラウザのメニュー (︙ など) から「アプリをインストール」または「ホーム画面に追加」を選びます。</p>";
+                }
+                document.getElementById("installSteps").innerHTML = steps;
+                installGuide.style.transform = "";
+                installGuide.showModal();
+                // 閉じるボタンを、履歴がないときにインストールボタンが来る高さに動かす (履歴の数で位置が変わらないように)
+                // カードの並びは画面の中央に置かれるので、履歴のカードを除いた高さから計算する
+                const main = document.querySelector("main");
+                const mainStyle = getComputedStyle(main);
+                const mainBox = main.getBoundingClientRect();
+                const contentTop = mainBox.top + parseFloat(mainStyle.paddingTop);
+                const contentHeight = mainBox.height - parseFloat(mainStyle.paddingTop) - parseFloat(mainStyle.paddingBottom);
+                const gap = parseFloat(getComputedStyle(document.querySelector(".entry")).rowGap);
+                const firstCard = document.querySelector(".entry > .card").offsetHeight;
+                const entryHeight = firstCard + gap + installCard.offsetHeight;
+                const targetY =
+                    contentTop + Math.max(0, (contentHeight - entryHeight) / 2) + firstCard + gap + installCard.offsetHeight / 2;
+                const to = document.getElementById("installGuideClose").getBoundingClientRect();
+                const box = installGuide.getBoundingClientRect();
+                let dy = targetY - (to.top + to.height / 2);
+                dy = Math.min(dy, innerHeight - 8 - box.bottom);
+                dy = Math.max(dy, 8 - box.top);
+                installGuide.style.transform = `translateY(${dy}px)`;
+            });
+            document.getElementById("installGuideClose").addEventListener("click", () => installGuide.close());
+            installGuide.addEventListener("click", (e) => e.target === installGuide && installGuide.close());
 
             // オフラインキャッシュ
             if ("serviceWorker" in navigator) {
