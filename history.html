@@ -123,10 +123,6 @@
                 background: #30386c;
             }
 
-            .times {
-                position: relative;
-            }
-
             .time {
                 display: flex;
                 flex-direction: column;
@@ -179,7 +175,6 @@
                 position: absolute;
                 box-sizing: border-box;
                 display: flex;
-                flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 margin: 0;
@@ -206,7 +201,6 @@
                 line-height: 1;
                 border-width: 1px;
             }
-
 
             .empty {
                 margin: 16px 0 0;
@@ -400,9 +394,9 @@
 
             // 「火曜日 1限（9:00開始）」/ 2通り考えられる場合は「火曜日 1限か2限（9:00か10:00開始）」
             function startLabel(c) {
+                const periods = c.starts.map((h) => `${periodOf(h)}限`).join("か");
                 const times = c.starts.map((h) => `${h}:00`).join("か");
-                if (!c.starts.every(periodOf)) return `${WEEK[c.day]}曜日 ${times}開始`;
-                return `${WEEK[c.day]}曜日 ${c.starts.map((h) => `${periodOf(h)}限`).join("か")}（${times}開始）`;
+                return `${WEEK[c.day]}曜日 ${periods}（${times}開始）`;
             }
 
             function windowLabel(c) {
@@ -451,9 +445,6 @@
                 const days = [1, 2, 3, 4, 5];
                 if (classes.some((c) => c.day === 6)) days.push(6);
                 if (classes.some((c) => c.day === 0)) days.push(0);
-                const starts = classes.flatMap((c) => c.starts);
-                const first = Math.min(FIRST_START, ...starts);
-                const last = Math.max(LAST_START, ...starts);
                 const now = new Date();
                 const today = now.getDay();
                 const nowHour = periodOf(now.getHours()) ? now.getHours() : null;
@@ -473,12 +464,12 @@
 
                 const times = document.createElement("div");
                 times.className = "times";
-                for (let h = first; h <= last; h++) {
+                // 時間割は1限(9:00)〜10限(18:00)
+                for (let h = FIRST_START; h <= LAST_START; h++) {
                     const t = document.createElement("div");
                     t.className = "time" + (h === nowHour ? " now" : "");
-                    const p = periodOf(h);
-                    t.innerHTML = p ? "<b></b><span></span>" : "<span></span>";
-                    if (p) t.querySelector("b").textContent = `${p}限`;
+                    t.innerHTML = "<b></b><span></span>";
+                    t.querySelector("b").textContent = `${periodOf(h)}限`;
                     t.querySelector("span").textContent = `${h}:00～`;
                     times.appendChild(t);
                 }
@@ -490,17 +481,17 @@
                     if (d === today && nowHour) {
                         const mark = document.createElement("div");
                         mark.className = "now-cell";
-                        mark.style.top = `calc(var(--row) * ${nowHour - first})`;
+                        mark.style.top = `calc(var(--row) * ${nowHour - FIRST_START})`;
                         col.appendChild(mark);
                     }
                     const dayClasses = classes.filter((c) => c.day === d);
                     assignLanes(dayClasses);
                     for (const c of dayClasses) {
-                        let top = Math.min(...c.starts) - first;
+                        let top = Math.min(...c.starts) - FIRST_START;
                         let rows = c.starts.length;
                         if (c.lanes > 1) {
                             rows = c.clusterRows / c.lanes;
-                            top = c.clusterTop - first + rows * c.lane;
+                            top = c.clusterTop - FIRST_START + rows * c.lane;
                         }
                         const b = document.createElement("button");
                         b.className =

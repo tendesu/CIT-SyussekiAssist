@@ -1,5 +1,5 @@
 // ファイルを更新したらVERSIONを上げる
-const VERSION = "v22";
+const VERSION = "v23";
 const CACHE = "cit-syusseki-" + VERSION;
 
 const ASSETS = [

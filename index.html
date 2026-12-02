@@ -14,8 +14,6 @@
                 font-family: sans-serif;
                 display: flex;
                 flex-direction: column;
-                justify-content: center;
-                align-items: center;
                 height: 100vh;
                 margin: 0;
                 background: #f0f0f0;
@@ -29,7 +27,6 @@
                 width: 100%;
                 text-align: center;
                 padding: 15px 0;
-                background: transparent;
             }
 
             h1 {
@@ -48,10 +45,9 @@
                 box-sizing: border-box;
                 /* 上の見出しと下のリンクの間で中央に置く */
                 padding: 64px 16px 120px;
-                text-align: center;
             }
 
-            /* 番号から出席するカードと、履歴から出席するカードを縦に並べる */
+            /* 番号を入力して出席するカードと、履歴から出席するカード */
             .entry {
                 display: flex;
                 flex-direction: column;
@@ -153,12 +149,7 @@
                 justify-content: center;
                 gap: 8px;
                 min-width: 0;
-                padding: 0;
-                border: none;
-                background: transparent;
-                color: #fff;
                 text-decoration: none;
-                box-sizing: border-box;
             }
 
             .bottom-link-icon {
@@ -198,10 +189,6 @@
                     bottom: 48px;
                 }
 
-                .bottom-link {
-                    padding: 0;
-                }
-
                 .bottom-link-icon {
                     width: 28px;
                     height: 28px;
@@ -215,11 +202,11 @@
             footer {
                 position: fixed;
                 bottom: 0;
+                box-sizing: border-box;
                 width: 100%;
                 text-align: center;
                 font-size: 12px;
                 padding: 10px 5px;
-                background: transparent;
                 color: #ccc;
                 line-height: 1.4;
                 word-break: keep-all;
@@ -494,7 +481,7 @@
                 }
             }
 
-            /* 共有時のお知らせ */
+            /* 通知 (共有、通知の読み込み失敗) */
             .toast {
                 position: fixed;
                 left: 50%;
@@ -752,7 +739,11 @@
             const input = document.getElementById("numberInput");
             const button = document.getElementById("goButton");
 
+            // Enterで出席するとchangeも起きるので、移動は1回だけにする
+            let leaving = false;
             function go(room) {
+                if (leaving) return;
+                leaving = true;
                 addHistory(room);
                 window.location.href =
                     "https://attendance.is.chibatech.ac.jp/attendance/class_room/" + room;
@@ -789,7 +780,11 @@
             }
             showSuggestions();
             // 戻る操作で表示されたとき・アプリに戻ってきたとき・開いたままでも1分で更新
-            window.addEventListener("pageshow", (e) => e.persisted && showSuggestions());
+            window.addEventListener("pageshow", (e) => {
+                // 出席ページから戻ってきたとき
+                leaving = false;
+                if (e.persisted) showSuggestions();
+            });
             document.addEventListener("visibilitychange", () => !document.hidden && showSuggestions());
             setInterval(showSuggestions, 60 * 1000);
 
