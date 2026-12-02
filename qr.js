@@ -1,4 +1,4 @@
-// QRリーダー (メニューの「教室番号を確認」を押したときに読み込まれる)
+// QRリーダー (メニューの「教室のQRを読み取る」を押したときに読み込まれる)
 (() => {
     const ROOM_HOSTS = ["attendance.is.chibatech.ac.jp", "attendance.is.it-chiba.ac.jp"];
     const ROOM_PATH = /^\/attendance\/class_room\/(\d+)\/?$/;

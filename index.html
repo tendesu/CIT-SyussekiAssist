@@ -241,6 +241,14 @@
                 background: transparent;
                 color: #30386c;
                 line-height: 0;
+                border-radius: 50%;
+                transition: background 0.15s;
+            }
+
+
+            .menu-button:active {
+                background: rgba(48, 56, 108, 0.12);
+                opacity: 1;
             }
 
             .icon {
@@ -298,6 +306,16 @@
 
             .menu-item .icon {
                 color: #30386c;
+            }
+
+            /* 共有のアイコンはAppleかで変える */
+            .share-apple,
+            .apple .share-default {
+                display: none;
+            }
+
+            .apple .share-apple {
+                display: block;
             }
 
             /* QRリーダー */
@@ -533,6 +551,15 @@
                 }
             }
 
+
+            .menu-footer {
+                margin-top: -6px;
+                padding: 0 8px;
+                font-size: 10px;
+                text-align: right;
+                color: #999;
+            }
+
             /* 通知 (共有、通知の読み込み失敗) */
             .toast {
                 position: fixed;
@@ -570,6 +597,12 @@
                 }
                 .menu-button {
                     color: #fff;
+                }
+                .menu-button:active {
+                    background: rgba(255, 255, 255, 0.14);
+                }
+                .menu-footer {
+                    color: #777;
                 }
                 .menu {
                     background: #1e1e1e;
@@ -672,12 +705,10 @@
         <div class="menu" id="menu" hidden>
             <button class="menu-item" id="scanButton">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                    <path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" />
+                    <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                    <circle cx="12" cy="13.5" r="3.5" />
                 </svg>
-                教室番号を確認
+                教室のQRを読み取る
             </button>
             <button class="menu-item" id="historyButton">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -687,14 +718,19 @@
                 履歴を確認・削除
             </button>
             <button class="menu-item" id="shareButton">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <svg class="icon share-default" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="18" cy="5" r="3" />
                     <circle cx="6" cy="12" r="3" />
                     <circle cx="18" cy="19" r="3" />
                     <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
                 </svg>
+                <svg class="icon share-apple" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3v12M8 7l4-4 4 4" />
+                    <path d="M8.5 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2.5" />
+                </svg>
                 アプリを共有する
             </button>
+            <div class="menu-footer" id="version"></div>
         </div>
 
         <dialog class="scanner" id="scanner">
@@ -903,7 +939,7 @@
                 if (e.key === "Escape") setMenu(false);
             });
 
-            // 教室番号を確認 
+            // 教室のQRを読み取る
             let qrLoading;
             document.getElementById("scanButton").addEventListener("click", () => {
                 setMenu(false);
@@ -931,7 +967,10 @@
                 location.href = "history.html";
             });
 
-            // アプリを共有
+            // アプリを共有 (Apple製品では共有のアイコンをAppleのものにする)
+            if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) {
+                document.documentElement.classList.add("apple");
+            }
             const APP_URL = "https://tendesu.github.io/CIT-SyussekiAssist/";
             document.getElementById("shareButton").addEventListener("click", async () => {
                 setMenu(false);
@@ -969,7 +1008,25 @@
                 const hadController = !!navigator.serviceWorker.controller;
                 navigator.serviceWorker.addEventListener("controllerchange", () => {
                     if (hadController) swUpdated = true;
+                    askVersion();
                 });
+
+                // 右下の版の表示 (sw.js の VERSION を問い合わせる。
+                // 返事がないとき (古い版のService Workerが動いている間など) はキャッシュの名前から読む)
+                const versionLabel = document.getElementById("version");
+                function askVersion() {
+                    navigator.serviceWorker.controller?.postMessage("version");
+                    setTimeout(async () => {
+                        if (versionLabel.textContent || !window.caches) return;
+                        const names = (await caches.keys()).filter((k) => /^cit-syusseki-v\d+$/.test(k));
+                        const newest = names.sort((a, b) => b.slice(14) - a.slice(14))[0];
+                        if (newest && !versionLabel.textContent) versionLabel.textContent = newest.slice(13);
+                    }, 1000);
+                }
+                navigator.serviceWorker.addEventListener("message", (e) => {
+                    if (e.data?.version) versionLabel.textContent = e.data.version;
+                });
+                askVersion();
                 document.addEventListener("visibilitychange", () => {
                     if (swUpdated && !document.hidden) location.reload();
                 });

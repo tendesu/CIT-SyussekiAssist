@@ -1,5 +1,5 @@
-// ファイルを更新したらVERSIONを上げる
-const VERSION = "v40";
+// ファイルを更新したらVERSIONを上げる (index.html 右下の版の表示はここから取得する)
+const VERSION = "v50";
 const CACHE = "cit-syusseki-" + VERSION;
 
 const ASSETS = [
@@ -27,6 +27,11 @@ self.addEventListener("install", (e) => {
             .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))),
     );
     self.skipWaiting();
+});
+
+// ページからの問い合わせに版を返す (トップページ右下の表示用)
+self.addEventListener("message", (e) => {
+    if (e.data === "version") e.source.postMessage({ version: VERSION });
 });
 
 // 古いバージョンのキャッシュを削除 (同じ github.io の他のアプリのキャッシュには触らない)
