@@ -139,9 +139,6 @@
             }
 
             button {
-                margin-top: 30px;
-                font-size: 24px;
-                padding: 15px 40px;
                 background-color: #30386c;
                 color: #fff;
                 border: none;
@@ -186,6 +183,7 @@
                 display: block;
                 width: 100%;
                 height: 100%;
+                object-fit: contain;
             }
 
             .bottom-link-label {
@@ -237,7 +235,7 @@
                 right: 10px;
                 z-index: 11;
                 margin: 0;
-                padding: 8px;
+                padding: 10px;
                 background: transparent;
                 color: #30386c;
                 line-height: 0;
@@ -278,11 +276,6 @@
                 background: #fff;
                 border-radius: 12px;
                 box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
-            }
-
-            .menu-backdrop[hidden],
-            .menu[hidden] {
-                display: none;
             }
 
             .menu-item {
@@ -560,7 +553,7 @@
                 color: #999;
             }
 
-            /* 通知 (共有、通知の読み込み失敗) */
+            /* 通知 (共有、QRリーダーの読み込み失敗) */
             .toast {
                 position: fixed;
                 left: 50%;
@@ -572,10 +565,6 @@
                 background: rgba(0, 0, 0, 0.8);
                 color: #fff;
                 border-radius: 8px;
-            }
-
-            .toast[hidden] {
-                display: none;
             }
 
             /* ダークモード */
@@ -736,7 +725,7 @@
         <dialog class="scanner" id="scanner">
             <video id="scannerVideo" playsinline muted></video>
             <div class="scanner-frame"></div>
-            <p class="scanner-status" id="scannerStatus">
+            <p class="scanner-status" id="scannerStatus" aria-live="polite">
                 教室のQRコードを枠内に映してください
             </p>
             <button class="scanner-close" id="scannerClose">閉じる</button>
@@ -902,8 +891,13 @@
                 leaving = false;
                 if (e.persisted) showSuggestions();
             });
-            document.addEventListener("visibilitychange", () => !document.hidden && showSuggestions());
-            setInterval(showSuggestions, 60 * 1000);
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) return;
+                // 新しい版に切り替わっていたら読み直す (下のService Workerの処理を参照)
+                if (swUpdated) return location.reload();
+                showSuggestions();
+            });
+            setInterval(() => !document.hidden && showSuggestions(), 60 * 1000);
 
             // ボタン移動
             button.addEventListener("click", jump);
@@ -913,8 +907,17 @@
                 if (e.key === "Enter") jump();
             });
 
-            // change移動
-            input.addEventListener("change", jump);
+            // change移動 (入力中に他のボタンやリンクを押してフォーカスが外れたときは移動しない)
+            let otherTapped = false;
+            document.addEventListener(
+                "pointerdown",
+                (e) => (otherTapped = !!e.target.closest("button, a") && !e.target.closest("#goButton")),
+                true,
+            );
+            input.addEventListener("change", () => {
+                if (!otherTapped) jump();
+                otherTapped = false;
+            });
 
             // blur移動 厄介
             // input.addEventListener("blur", jump);
@@ -928,9 +931,12 @@
             const menuBackdrop = document.getElementById("menuBackdrop");
 
             function setMenu(open) {
+                if (menu.hidden === !open) return;
                 menu.hidden = !open;
                 menuBackdrop.hidden = !open;
                 menuButton.setAttribute("aria-expanded", String(open));
+                // 開いたら最初の項目へ、閉じたらメニューボタンへフォーカスを移す
+                (open ? menu.querySelector(".menu-item") : menuButton).focus({ preventScroll: true });
             }
 
             menuButton.addEventListener("click", () => setMenu(menu.hidden));
@@ -940,11 +946,31 @@
             });
 
             // 教室のQRを読み取る
+            const OPEN_SCANNER_KEY = "cit-syusseki:openScanner";
             let qrLoading;
             document.getElementById("scanButton").addEventListener("click", () => {
                 setMenu(false);
-                // 新しい版に切り替わった後は、読み直してから使う
-                if (swUpdated) return location.reload();
+                // 新しい版に切り替わった後は、読み直してから自動で開く
+                if (swUpdated) {
+                    try {
+                        sessionStorage.setItem(OPEN_SCANNER_KEY, "1");
+                    } catch (e) {
+                        // 保存できなければ読み直すだけ
+                    }
+                    return location.reload();
+                }
+                openScanner();
+            });
+            try {
+                if (sessionStorage.getItem(OPEN_SCANNER_KEY)) {
+                    sessionStorage.removeItem(OPEN_SCANNER_KEY);
+                    openScanner();
+                }
+            } catch (e) {
+                // 読めなければ何もしない
+            }
+
+            function openScanner() {
                 qrLoading ??= new Promise((resolve, reject) => {
                     const s = document.createElement("script");
                     s.src = "qr.js";
@@ -959,7 +985,7 @@
                     () => window.openScanner(),
                     () => showToast("QRリーダーを読み込めませんでした"),
                 );
-            });
+            }
 
             // 履歴ページ
             document.getElementById("historyButton").addEventListener("click", () => {
@@ -1011,7 +1037,7 @@
                     askVersion();
                 });
 
-                // 右下の版の表示 (sw.js の VERSION を問い合わせる。
+                // メニュー内の版の表示 (sw.js の VERSION を問い合わせる。
                 // 返事がないとき (古い版のService Workerが動いている間など) はキャッシュの名前から読む)
                 const versionLabel = document.getElementById("version");
                 function askVersion() {
@@ -1027,16 +1053,10 @@
                     if (e.data?.version) versionLabel.textContent = e.data.version;
                 });
                 askVersion();
-                document.addEventListener("visibilitychange", () => {
-                    if (swUpdated && !document.hidden) location.reload();
-                });
             }
 
             // ピンチ操作でページを拡大させない (iPhoneのSafari向け)
             document.addEventListener("gesturestart", (e) => e.preventDefault());
-
-            // ホーム画面アプリでは縦画面に固定 (対応している端末のみ)
-            screen.orientation?.lock?.("portrait").catch(() => {});
         </script>
     </body>
 </html>

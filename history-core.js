@@ -13,7 +13,7 @@ const FIRST_START = 9;
 const LAST_START = 18;
 const BEFORE = 30;
 const AFTER = 60;
-// 時間割・出席ボタンに使うのは8:00〜18:59の出席だけ (19:00〜翌7:59の記録は保存だけ)
+// 時間割に出すのは8:00〜18:59の出席だけ (19:00〜翌7:59の記録も保存し、出席ボタンの予測には使う)
 const SHOW_FROM = 8;
 const SHOW_UNTIL = 19;
 
@@ -71,7 +71,8 @@ function saveHistory(list) {
 function loadHistory() {
     try {
         const list = JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
-        const kept = list.filter((h) => Date.now() - h.time < getDays() * DAY);
+        const limit = Date.now() - getDays() * DAY;
+        const kept = list.filter((h) => h.time > limit);
         if (kept.length !== list.length) saveHistory(kept);
         return kept;
     } catch (e) {

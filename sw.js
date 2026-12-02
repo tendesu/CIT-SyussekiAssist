@@ -1,5 +1,5 @@
-// ファイルを更新したらVERSIONを上げる (index.html 右下の版の表示はここから取得する)
-const VERSION = "v50";
+// ファイルを更新したらVERSIONを上げる (メニュー内の版の表示はここから取得する)
+const VERSION = "v51";
 const CACHE = "cit-syusseki-" + VERSION;
 
 const ASSETS = [
@@ -15,8 +15,6 @@ const ASSETS = [
     "./link/icon/lite/bus.png",
     "./link/icon/lite/siryou.png",
 ];
-// ブラウザ内蔵のQR読み取りがない端末 (iPhoneなど) ではjsQRも持っておく
-if (!("BarcodeDetector" in self)) ASSETS.push("./lib/jsQR.min.js");
 const ROOT = new URL("./", location).href;
 
 self.addEventListener("install", (e) => {
@@ -29,7 +27,7 @@ self.addEventListener("install", (e) => {
     self.skipWaiting();
 });
 
-// ページからの問い合わせに版を返す (トップページ右下の表示用)
+// ページからの問い合わせに版を返す (メニュー内の版の表示用)
 self.addEventListener("message", (e) => {
     if (e.data === "version") e.source.postMessage({ version: VERSION });
 });

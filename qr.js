@@ -14,9 +14,13 @@
     const result = document.getElementById("scannerResult");
     const number = document.getElementById("scannerNumber");
     const frame = dialog.querySelector(".scanner-frame");
+    const closeButton = document.getElementById("scannerClose");
+    const attendButton = document.getElementById("scannerAttend");
+    const GUIDE = "教室のQRコードを枠内に映してください";
 
     let stream = null;
     let timer = null;
+    let statusTimer = null;
     let detect = null;
     // start() を呼ぶたびに増やし、古い呼び出しの続きは捨てる (素早く閉じて開き直したとき用)
     let session = 0;
@@ -125,8 +129,6 @@
     dialog.addEventListener("touchend", (e) => {
         if (e.touches.length < 2) pinchStart = null;
     });
-    // iPhoneのページ拡大のジェスチャーを止める
-    dialog.addEventListener("gesturestart", (e) => e.preventDefault());
 
     function stopCamera() {
         clearTimeout(timer);
@@ -147,10 +149,15 @@
                     stopCamera();
                     number.textContent = room;
                     result.hidden = false;
+                    closeButton.hidden = true;
                     dialog.classList.add("done");
+                    attendButton.focus();
                     return;
                 }
+                // 別のQRコードを映したときは知らせ、少ししたら案内に戻す
                 status.textContent = "教室のQRコードではありません";
+                clearTimeout(statusTimer);
+                statusTimer = setTimeout(() => (status.textContent = GUIDE), 2000);
             }
         } catch (e) {
             // 映像の準備中などは無視して続行
@@ -162,8 +169,10 @@
         const id = ++session;
         stopCamera();
         result.hidden = true;
+        closeButton.hidden = false;
         dialog.classList.remove("done");
-        status.textContent = "教室のQRコードを枠内に映してください";
+        clearTimeout(statusTimer);
+        status.textContent = GUIDE;
         hardwareZoom = null;
         setZoom(1);
 
@@ -224,10 +233,12 @@
         session++;
         stopCamera();
     });
-    document.getElementById("scannerClose").addEventListener("click", close);
+    // アプリを離れたら閉じてカメラを止める
+    document.addEventListener("visibilitychange", () => document.hidden && dialog.open && close());
+    closeButton.addEventListener("click", close);
     document.getElementById("scannerResultClose").addEventListener("click", close);
     document.getElementById("scannerRetry").addEventListener("click", start);
-    document.getElementById("scannerAttend").addEventListener("click", () => {
+    attendButton.addEventListener("click", () => {
         const room = number.textContent;
         close();
         window.attendRoom(room);
