@@ -1,5 +1,5 @@
 // ファイルを更新したらVERSIONを上げる (メニュー内の版の表示はここから取得する)
-const VERSION = "v54";
+const VERSION = "v55";
 const CACHE = "cit-syusseki-" + VERSION;
 
 const ASSETS = [
@@ -7,7 +7,7 @@ const ASSETS = [
     "./history.html",
     "./history-core.js",
     "./manifest.json",
-    "./icon-192.png",
+    "./icon-192-syusseki.png",
     "./qr.js",
     "./link/icon/lite/cit_portal.png",
     "./link/icon/lite/manaba.png",

@@ -8,8 +8,13 @@
   "theme_color": "#30386C",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "icon-192-syusseki.png",
       "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512-syusseki.png",
+      "sizes": "512x512",
       "type": "image/png"
     }
   ]
