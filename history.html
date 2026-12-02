@@ -94,12 +94,6 @@
                 border: 2px solid #c0392b;
             }
 
-            .note {
-                font-size: 13px;
-                color: #666;
-                margin: 0 0 16px;
-            }
-
             /* 時間割 */
             .timetable {
                 display: grid;
@@ -158,12 +152,6 @@
                 background: rgba(48, 56, 108, 0.12);
             }
 
-            .now-status {
-                margin: 0 0 8px;
-                font-size: 15px;
-                font-weight: 700;
-            }
-
             .day-col {
                 position: relative;
                 border-left: 1px solid #eee;
@@ -188,18 +176,22 @@
                 overflow: hidden;
             }
 
-            /* 開始時刻が2通り考えられる授業 */
-            .class.unsure {
-                color: #30386c;
-                background: rgba(48, 56, 108, 0.1);
-                border-style: dashed;
-            }
-
             /* 重なって低くなった授業 */
             .class.compact {
                 font-size: 13px;
                 line-height: 1;
                 border-width: 1px;
+            }
+
+            /* 幅の狭い画面では4桁の教室番号が収まるように */
+            @media (max-width: 360px) {
+                .class {
+                    padding: 0;
+                    font-size: 13px;
+                }
+                .class.compact {
+                    font-size: 12px;
+                }
             }
 
             .empty {
@@ -304,15 +296,9 @@
                     background: #5a62a8;
                     border-color: #5a62a8;
                 }
-                .class.unsure {
-                    color: #c5cbf5;
-                    background: rgba(154, 162, 224, 0.12);
-                    border-color: #9aa2e0;
-                }
                 .sheet-room {
                     color: #9aa2e0;
                 }
-                .note,
                 .time,
                 .empty,
                 .sheet ul {
@@ -355,10 +341,6 @@
                 </label>
                 <button id="clearAll">すべて削除</button>
             </div>
-            <p class="note">
-                授業開始30分前から1時間後まで、トップページに出席ボタンが表示されます。点線の授業は、出席した時刻から開始時刻が2通り考えられる授業です（両方の時間帯にボタンが表示されます）。
-            </p>
-            <p class="now-status" id="now"></p>
             <div class="timetable" id="timetable"></div>
             <p class="empty" id="empty" hidden>履歴はありません</p>
         </main>
@@ -441,16 +423,13 @@
 
             function render() {
                 const classes = classify(loadHistory());
-                // 月〜金 (土曜・日曜は授業があれば追加)
+                // 月〜金。土曜・日曜は授業があれば追加し、月火水木金土日の順に並べる
                 const days = [1, 2, 3, 4, 5];
                 if (classes.some((c) => c.day === 6)) days.push(6);
                 if (classes.some((c) => c.day === 0)) days.push(0);
                 const now = new Date();
                 const today = now.getDay();
                 const nowHour = periodOf(now.getHours()) ? now.getHours() : null;
-                document.getElementById("now").textContent = nowHour
-                    ? `今は ${WEEK[today]}曜日 ${periodOf(nowHour)}限（${nowHour}:00〜${nowHour + 1}:00）`
-                    : `今は授業時間外です（${WEEK[today]}曜日 ${hhmm(now.getHours() * 60 + now.getMinutes())}）`;
 
                 table.style.setProperty("--days", days.length);
                 table.replaceChildren();
@@ -494,8 +473,7 @@
                             top = c.clusterTop - FIRST_START + rows * c.lane;
                         }
                         const b = document.createElement("button");
-                        b.className =
-                            "class" + (c.starts.length > 1 ? " unsure" : "") + (rows < 1 ? " compact" : "");
+                        b.className = "class" + (rows < 1 ? " compact" : "");
                         b.style.top = `calc(var(--row) * ${top} + 2px)`;
                         b.style.height = `calc(var(--row) * ${rows} - 4px)`;
                         b.style.left = "2px";
