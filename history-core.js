@@ -17,27 +17,6 @@ const AFTER = 60;
 const SHOW_FROM = 8;
 const SHOW_UNTIL = 19;
 
-// 以前の名前 (history, historyDays) で保存していたものを引き継ぐ
-(function migrateKeys() {
-    try {
-        if (localStorage.getItem(HISTORY_KEY) === null) {
-            const old = JSON.parse(localStorage.getItem("history"));
-            const ours = (h) => h && typeof h.room === "string" && typeof h.time === "number";
-            if (Array.isArray(old) && old.every(ours)) {
-                localStorage.setItem(HISTORY_KEY, JSON.stringify(old));
-                localStorage.removeItem("history");
-                const days = localStorage.getItem("historyDays");
-                if (days !== null) {
-                    localStorage.setItem(DAYS_KEY, days);
-                    localStorage.removeItem("historyDays");
-                }
-            }
-        }
-    } catch (e) {
-        // 読めないものは引き継がない
-    }
-})();
-
 function inShowHours(time) {
     const h = new Date(time).getHours();
     return h >= SHOW_FROM && h < SHOW_UNTIL;
@@ -82,10 +61,7 @@ function loadHistory() {
 
 function addHistory(room) {
     const list = loadHistory();
-    const now = Date.now();
-    // 同じ教室を5分以内にもう一度入力しても二重に記録しない
-    if (list.some((h) => h.room === room && now - h.time < 5 * 60 * 1000)) return;
-    list.push({ room, time: now });
+    list.push({ room, time: Date.now() });
     saveHistory(list);
 }
 
