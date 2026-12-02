@@ -2,7 +2,11 @@
 <html lang="ja">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- 拡大縮小させない -->
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+        />
         <title>CIT出席アシスト</title>
         <link rel="manifest" href="manifest.json" />
         <meta name="theme-color" content="#30386C" />
@@ -10,11 +14,12 @@
         <link rel="preconnect" href="https://attendance.is.chibatech.ac.jp" />
 
         <style>
-            /* どのページもスクロールさせない */
+            /* どのページもスクロール・拡大させない */
             html {
                 height: 100%;
                 overflow: hidden;
                 overscroll-behavior: none;
+                touch-action: manipulation;
                 background: #f0f0f0;
             }
 
@@ -22,20 +27,29 @@
                 font-family: sans-serif;
                 display: flex;
                 flex-direction: column;
+                box-sizing: border-box;
                 height: 100vh;
                 height: 100dvh;
                 margin: 0;
+                padding-top: 62px;
                 background: #f0f0f0;
                 color: #000;
                 overflow: hidden;
                 overscroll-behavior: none;
             }
 
-            /* 上部を背景色で塗る (透明だとiPhoneで上の方がぼやけて見える) */
+            /* 画面上端に固定した、透明でない横幅いっぱいの見出し*/
             header {
-                flex: none;
-                text-align: center;
-                padding: 15px 0;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 5;
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                height: 62px;
                 background: #f0f0f0;
             }
 
@@ -105,10 +119,9 @@
             }
 
             input:placeholder-shown {
-                font-size: 15px;
+                font-size: 16px;
                 font-weight: 400;
                 letter-spacing: 0;
-                text-align: left;
             }
 
             input::placeholder {
@@ -950,6 +963,9 @@
                     if (swUpdated && !document.hidden) location.reload();
                 });
             }
+
+            // ピンチ操作でページを拡大させない (iPhoneのSafari向け)
+            document.addEventListener("gesturestart", (e) => e.preventDefault());
 
             // ホーム画面アプリでは縦画面に固定 (対応している端末のみ)
             screen.orientation?.lock?.("portrait").catch(() => {});

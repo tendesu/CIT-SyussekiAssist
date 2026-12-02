@@ -2,17 +2,22 @@
 <html lang="ja">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- 拡大縮小させない -->
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+        />
         <title>履歴 | CIT出席アシスト</title>
         <link rel="manifest" href="manifest.json" />
         <meta name="theme-color" content="#30386C" />
 
         <style>
-            /* どのページもスクロールさせない (時間割は画面の高さに合わせる) */
+            /* どのページもスクロール・拡大させない (時間割は画面の高さに合わせる) */
             html {
                 height: 100%;
                 overflow: hidden;
                 overscroll-behavior: none;
+                touch-action: manipulation;
                 background: #f0f0f0;
             }
 
@@ -20,21 +25,30 @@
                 font-family: sans-serif;
                 display: flex;
                 flex-direction: column;
+                box-sizing: border-box;
                 height: 100vh;
                 height: 100dvh;
                 margin: 0;
+                padding-top: 60px;
                 background: #f0f0f0;
                 color: #000;
                 overflow: hidden;
                 overscroll-behavior: none;
             }
 
+
             header {
-                flex: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                z-index: 5;
+                box-sizing: border-box;
                 display: flex;
                 align-items: center;
                 gap: 8px;
-                padding: 10px 12px;
+                height: 60px;
+                padding: 0 12px;
                 background: #f0f0f0;
             }
 
@@ -573,6 +587,9 @@
             render();
             // 今の時限の色付けを更新 (描き直さないので、選んでいる授業はそのまま)
             setInterval(updateNow, 60 * 1000);
+
+            // ピンチ操作でページを拡大させない (iPhoneのSafari向け)
+            document.addEventListener("gesturestart", (e) => e.preventDefault());
         </script>
     </body>
 </html>

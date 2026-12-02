@@ -2,13 +2,18 @@
 (() => {
     const ROOM_HOSTS = ["attendance.is.chibatech.ac.jp", "attendance.is.it-chiba.ac.jp"];
     const ROOM_PATH = /^\/attendance\/class_room\/(\d+)\/?$/;
-    const MAX_ZOOM = 5;
+    const MAX_ZOOM = 10;
+    // 枠の外側も少し含めて読み取る
+    const FRAME_MARGIN = 1.3;
+    // 解析する画像の一辺の上限 (これ以上は縮小して処理を軽くする)
+    const MAX_SCAN_SIZE = 1024;
 
     const dialog = document.getElementById("scanner");
     const video = document.getElementById("scannerVideo");
     const status = document.getElementById("scannerStatus");
     const result = document.getElementById("scannerResult");
     const number = document.getElementById("scannerNumber");
+    const frame = dialog.querySelector(".scanner-frame");
 
     let stream = null;
     let timer = null;
@@ -30,17 +35,20 @@
         }
     }
 
-    // 映像の中央を拡大率に合わせて切り出し、処理を軽くするため縮小して描く
+    // 画面の枠に映っている部分だけを、元の解像度のまま切り出して描く
+    // (映像全体を縮小すると、離れたQRコードが小さくなりすぎて読み取れない)
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     function drawFrame() {
         const w = video.videoWidth;
         const h = video.videoHeight;
         if (!w || !h) return false;
-        const crop = hardwareZoom ? 1 : zoom;
-        const sw = w / crop;
-        const sh = h / crop;
-        const scale = Math.min(1, 640 / Math.max(sw, sh));
+        // 映像は画面いっぱいに拡大表示 (object-fit: cover) し、さらにピンチの倍率で拡大している
+        const shown = Math.max(dialog.clientWidth / w, dialog.clientHeight / h) * (hardwareZoom ? 1 : zoom);
+        const side = (frame.getBoundingClientRect().width * FRAME_MARGIN) / shown;
+        const sw = Math.min(w, side);
+        const sh = Math.min(h, side);
+        const scale = Math.min(1, MAX_SCAN_SIZE / Math.max(sw, sh));
         canvas.width = Math.round(sw * scale);
         canvas.height = Math.round(sh * scale);
         ctx.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
@@ -165,8 +173,13 @@
         }
         let s;
         try {
+            // 離れたQRコードも読めるよう、高い解像度で受け取る
             s = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: "environment" },
+                video: {
+                    facingMode: "environment",
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 },
+                },
                 audio: false,
             });
         } catch (e) {
