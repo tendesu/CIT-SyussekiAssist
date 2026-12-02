@@ -44,21 +44,79 @@
                 justify-content: center;
                 align-items: center;
                 flex: 1;
+                width: 100%;
+                box-sizing: border-box;
+                /* 上の見出しと下のリンクの間で中央に置く */
+                padding: 64px 16px 120px;
                 text-align: center;
             }
 
-            h2 {
-                font-size: 20px;
-                margin-bottom: 20px;
+            /* 番号から出席するカードと、履歴から出席するカードを縦に並べる */
+            .entry {
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                width: min(100%, 290px);
+                text-align: left;
+            }
+
+            .card {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 18px;
+                background: #fff;
+                border-radius: 18px;
+                box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            }
+
+            .card-title {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 600;
+                color: #666;
             }
 
             input {
-                font-size: 28px;
-                padding: 12px;
-                width: 220px;
+                box-sizing: border-box;
+                width: 100%;
+                height: 50px;
+                padding: 0 12px;
+                font-size: 26px;
+                font-weight: 700;
+                letter-spacing: 0.06em;
                 text-align: center;
-                border: 2px solid #30386c;
-                border-radius: 8px;
+                color: #000;
+                background: #f5f6fa;
+                border: 1.5px solid #dfe1ec;
+                border-radius: 10px;
+                outline: none;
+            }
+
+            input:focus {
+                border-color: #30386c;
+                box-shadow: 0 0 0 3px rgba(48, 56, 108, 0.15);
+            }
+
+            input:placeholder-shown {
+                font-size: 15px;
+                font-weight: 400;
+                letter-spacing: 0;
+                text-align: left;
+            }
+
+            input::placeholder {
+                color: #b5b8c8;
+            }
+
+            .card #goButton {
+                height: 46px;
+                margin: 0;
+                padding: 0;
+                font-size: 19px;
+                font-weight: 700;
+                letter-spacing: 0.2em;
+                border-radius: 10px;
             }
 
             button {
@@ -325,33 +383,115 @@
 
             /* 今の時間に出席できる過去の教室 */
             .suggest {
-                display: flex;
-                flex-direction: column;
-                align-items: stretch;
-                gap: 10px;
-                margin-top: 20px;
+                padding: 0;
+                gap: 0;
+                overflow: hidden;
             }
 
             .suggest[hidden] {
                 display: none;
             }
 
+            .suggest .card-title {
+                padding: 14px 18px 4px;
+            }
+
             .suggest-button {
                 display: flex;
                 align-items: center;
-                justify-content: center;
-                gap: 8px;
+                gap: 12px;
+                width: 100%;
+                height: 54px;
                 margin: 0;
-                padding: 10px 20px;
-                font-size: 16px;
+                padding: 0 18px;
+                font-size: 15px;
+                text-align: left;
                 background: transparent;
                 color: #30386c;
-                border: 2px solid #30386c;
+                border-radius: 0;
+            }
+
+            .suggest-button + .suggest-button {
+                border-top: 1px solid #ececf2;
+            }
+
+            .suggest-button:hover,
+            .suggest-button:focus-visible {
+                background: #f0f1f7;
+                opacity: 1;
+                outline: none;
+            }
+
+            .suggest-button:active {
+                background: #e4e6f0;
+            }
+
+            .suggest-button:hover .suggest-chevron {
+                color: #30386c;
+                transform: translateX(2px);
+            }
+
+            .suggest-button .icon {
+                box-sizing: border-box;
+                width: 32px;
+                height: 32px;
+                padding: 6px;
+                border-radius: 50%;
+                background: rgba(48, 56, 108, 0.1);
+            }
+
+            .suggest-text {
+                flex: 1;
             }
 
             .suggest-room {
-                font-size: 24px;
+                font-size: 22px;
                 font-weight: 700;
+            }
+
+            .suggest-chevron {
+                font-size: 22px;
+                color: #b5b8c8;
+                transition: transform 0.15s, color 0.15s;
+            }
+
+            /* 高さの低い画面では詰めて表示 */
+            @media (max-height: 620px) {
+                main {
+                    padding-top: 56px;
+                }
+                .entry {
+                    gap: 8px;
+                }
+                .card {
+                    gap: 8px;
+                    padding: 12px 14px;
+                }
+                .suggest {
+                    padding: 0;
+                }
+                .suggest .card-title {
+                    padding: 10px 14px 2px;
+                }
+                input {
+                    height: 44px;
+                    font-size: 24px;
+                }
+                .card #goButton {
+                    height: 40px;
+                }
+                .suggest-button {
+                    height: 42px;
+                    padding: 0 14px;
+                }
+                .suggest-button .icon {
+                    width: 28px;
+                    height: 28px;
+                    padding: 5px;
+                }
+                .suggest-room {
+                    font-size: 19px;
+                }
             }
 
             /* 共有時のお知らせ */
@@ -400,14 +540,47 @@
                 .scanner-result-number {
                     color: #9aa2e0;
                 }
-                .scanner-result .scanner-close,
-                .suggest-button {
+                h1 {
+                    color: #9aa2e0;
+                }
+                .scanner-result .scanner-close {
                     color: #fff;
                     border-color: #9aa2e0;
                 }
-                input {
+                .card {
                     background: #1e1e1e;
+                    box-shadow: none;
+                }
+                .card-title {
+                    color: #aaa;
+                }
+                input {
+                    background: #121212;
                     color: #fff;
+                    border-color: #3a3a44;
+                }
+                input:focus {
+                    border-color: #9aa2e0;
+                    box-shadow: 0 0 0 3px rgba(154, 162, 224, 0.25);
+                }
+                .suggest-button {
+                    color: #c5cbf5;
+                }
+                .suggest-button + .suggest-button {
+                    border-color: #2c2c32;
+                }
+                .suggest-button:hover,
+                .suggest-button:focus-visible {
+                    background: #26262c;
+                }
+                .suggest-button:active {
+                    background: #303038;
+                }
+                .suggest-button:hover .suggest-chevron {
+                    color: #c5cbf5;
+                }
+                .suggest-button .icon {
+                    background: rgba(154, 162, 224, 0.18);
                 }
                 .bottom-link-label {
                     color: #fff;
@@ -491,17 +664,25 @@
         <div class="toast" id="toast" role="status" hidden></div>
 
         <main>
-            <h2>教室を入力</h2>
-            <input
-                type="text"
-                id="numberInput"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                autofocus
-            />
-            <br />
-            <button id="goButton">出席</button>
-            <div class="suggest" id="suggest" hidden></div>
+            <div class="entry">
+                <div class="card">
+                    <h2 class="card-title">番号を入力して出席</h2>
+                    <input
+                        type="text"
+                        id="numberInput"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        placeholder="教室番号"
+                        aria-label="教室番号"
+                        autofocus
+                    />
+                    <button id="goButton">出席</button>
+                </div>
+                <div class="card suggest" id="suggest" hidden>
+                    <h2 class="card-title">履歴から出席</h2>
+                    <div id="suggestList"></div>
+                </div>
+            </div>
         </main>
 
         <nav class="bottom-links" aria-label="よく使うリンク">
@@ -512,7 +693,7 @@
                 rel="noopener noreferrer"
             >
                 <span class="bottom-link-icon"
-                    ><img src="link/icon/cit_portal.png" alt="" width="34" height="34"
+                    ><img src="link/icon/lite/cit_portal.png" alt="" width="34" height="34"
                 /></span>
                 <span class="bottom-link-label">CITポータル</span>
             </a>
@@ -523,7 +704,7 @@
                 rel="noopener noreferrer"
             >
                 <span class="bottom-link-icon"
-                    ><img src="link/icon/manaba.png" alt="" width="34" height="34"
+                    ><img src="link/icon/lite/manaba.png" alt="" width="34" height="34"
                 /></span>
                 <span class="bottom-link-label">manaba</span>
             </a>
@@ -534,7 +715,7 @@
                 rel="noopener noreferrer"
             >
                 <span class="bottom-link-icon"
-                    ><img src="link/icon/gohan.png" alt="" width="34" height="34"
+                    ><img src="link/icon/lite/gohan.png" alt="" width="34" height="34"
                 /></span>
                 <span class="bottom-link-label">学食</span>
             </a>
@@ -545,7 +726,7 @@
                 rel="noopener noreferrer"
             >
                 <span class="bottom-link-icon"
-                    ><img src="link/icon/bus.png" alt="" width="34" height="34"
+                    ><img src="link/icon/lite/bus.png" alt="" width="34" height="34"
                 /></span>
                 <span class="bottom-link-label">バスダイヤ</span>
             </a>
@@ -556,7 +737,7 @@
                 rel="noopener noreferrer"
             >
                 <span class="bottom-link-icon"
-                    ><img src="link/icon/siryou.png" alt="" width="34" height="34"
+                    ><img src="link/icon/lite/siryou.png" alt="" width="34" height="34"
                 /></span>
                 <span class="bottom-link-label">学生資料室</span>
             </a>
@@ -590,17 +771,19 @@
                 if (String(rooms) === shownRooms) return;
                 shownRooms = String(rooms);
                 const box = document.getElementById("suggest");
-                box.replaceChildren();
+                const list = document.getElementById("suggestList");
+                list.replaceChildren();
                 rooms.forEach((room) => {
                     const b = document.createElement("button");
                     b.className = "suggest-button";
                     b.innerHTML =
                         '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
                         '<path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 3" /></svg>' +
-                        '<span><span class="suggest-room"></span>に出席</span>';
+                        '<span class="suggest-text"><span class="suggest-room"></span>に出席</span>' +
+                        '<span class="suggest-chevron" aria-hidden="true">›</span>';
                     b.querySelector(".suggest-room").textContent = room;
                     b.addEventListener("click", () => go(room));
-                    box.appendChild(b);
+                    list.appendChild(b);
                 });
                 box.hidden = rooms.length === 0;
             }

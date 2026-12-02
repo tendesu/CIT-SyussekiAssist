@@ -1,5 +1,5 @@
 // ファイルを更新したらVERSIONを上げる
-const VERSION = "v14";
+const VERSION = "v21";
 const CACHE = "cit-syusseki-" + VERSION;
 const ASSETS = [
     "./",
@@ -9,11 +9,11 @@ const ASSETS = [
     "./manifest.json",
     "./icon-192.png",
     "./qr.js",
-    "./link/icon/cit_portal.png",
-    "./link/icon/manaba.png",
-    "./link/icon/gohan.png",
-    "./link/icon/bus.png",
-    "./link/icon/siryou.png",
+    "./link/icon/lite/cit_portal.png",
+    "./link/icon/lite/manaba.png",
+    "./link/icon/lite/gohan.png",
+    "./link/icon/lite/bus.png",
+    "./link/icon/lite/siryou.png",
 ];
 
 self.addEventListener("install", (e) => {
