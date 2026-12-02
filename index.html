@@ -323,6 +323,37 @@
                 border: 2px solid #30386c;
             }
 
+            /* 今の時間に出席できる過去の教室 */
+            .suggest {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+                margin-top: 20px;
+            }
+
+            .suggest[hidden] {
+                display: none;
+            }
+
+            .suggest-button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                margin: 0;
+                padding: 10px 20px;
+                font-size: 16px;
+                background: transparent;
+                color: #30386c;
+                border: 2px solid #30386c;
+            }
+
+            .suggest-room {
+                font-size: 24px;
+                font-weight: 700;
+            }
+
             /* 共有時のお知らせ */
             .toast {
                 position: fixed;
@@ -369,7 +400,8 @@
                 .scanner-result-number {
                     color: #9aa2e0;
                 }
-                .scanner-result .scanner-close {
+                .scanner-result .scanner-close,
+                .suggest-button {
                     color: #fff;
                     border-color: #9aa2e0;
                 }
@@ -469,6 +501,7 @@
             />
             <br />
             <button id="goButton">出席</button>
+            <div class="suggest" id="suggest" hidden></div>
         </main>
 
         <nav class="bottom-links" aria-label="よく使うリンク">
@@ -533,19 +566,49 @@
             このツールの利用によって生じるいかなる問題について、<wbr />制作者は一切の責任を負いません。
         </footer>
 
+        <script src="history-core.js"></script>
         <script>
             const input = document.getElementById("numberInput");
             const button = document.getElementById("goButton");
 
+            function go(room) {
+                addHistory(room);
+                window.location.href =
+                    "https://attendance.is.chibatech.ac.jp/attendance/class_room/" + room;
+            }
+
             function jump() {
                 const value = input.value.trim();
-                if (value !== "") {
-                    const targetUrl =
-                        "https://attendance.is.chibatech.ac.jp/attendance/class_room/" +
-                        value;
-                    window.location.href = targetUrl;
-                }
+                if (value !== "") go(value);
             }
+
+            // 今の時間に出席できる過去の教室を、ありそうな順に表示
+            let shownRooms = null;
+            function showSuggestions() {
+                const rooms = suggestRooms(loadHistory()).slice(0, 3);
+                // 変化がなければ作り直さない
+                if (String(rooms) === shownRooms) return;
+                shownRooms = String(rooms);
+                const box = document.getElementById("suggest");
+                box.replaceChildren();
+                rooms.forEach((room) => {
+                    const b = document.createElement("button");
+                    b.className = "suggest-button";
+                    b.innerHTML =
+                        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+                        '<path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 3" /></svg>' +
+                        '<span><span class="suggest-room"></span>に出席</span>';
+                    b.querySelector(".suggest-room").textContent = room;
+                    b.addEventListener("click", () => go(room));
+                    box.appendChild(b);
+                });
+                box.hidden = rooms.length === 0;
+            }
+            showSuggestions();
+            // 戻る操作で表示されたとき・アプリに戻ってきたとき・開いたままでも1分で更新
+            window.addEventListener("pageshow", (e) => e.persisted && showSuggestions());
+            document.addEventListener("visibilitychange", () => !document.hidden && showSuggestions());
+            setInterval(showSuggestions, 60 * 1000);
 
             // ボタン移動
             button.addEventListener("click", jump);
@@ -601,9 +664,10 @@
                 );
             });
 
-            // 履歴 (未実装)
+            // 履歴ページ
             document.getElementById("historyButton").addEventListener("click", () => {
                 setMenu(false);
+                location.href = "history.html";
             });
 
             // アプリを共有
