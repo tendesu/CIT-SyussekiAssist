@@ -99,10 +99,18 @@
             }
 
             .card-title {
+                display: flex;
+                align-items: center;
+                gap: 6px;
                 margin: 0;
                 font-size: 14px;
                 font-weight: 600;
                 color: #666;
+            }
+
+            .card-title .icon {
+                width: 16px;
+                height: 16px;
             }
 
             input {
@@ -136,14 +144,40 @@
                 color: #ccced9;
             }
 
+            .entry-row {
+                display: flex;
+                gap: 10px;
+            }
+
+            .entry-row input {
+                flex: 1;
+                min-width: 0;
+                text-align: left;
+                height: 40px;
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: 0;
+            }
+
+            .entry-row input:placeholder-shown {
+                font-size: 16px;
+            }
+
             .card #goButton {
-                height: 46px;
+                flex: none;
+                width: 60px;
+                height: 40px;
                 margin: 0;
-                padding: 0;
-                font-size: 19px;
+                padding: 0 0 0 0.1em;
+                font-size: 16px;
                 font-weight: 500;
-                letter-spacing: 0.2em;
+                letter-spacing: 0.1em;
                 border-radius: 10px;
+                -webkit-tap-highlight-color: transparent;
+            }
+
+            .card #goButton:active {
+                opacity: 0.75;
             }
 
             button {
@@ -494,9 +528,9 @@
                 align-items: center;
                 gap: 12px;
                 width: 100%;
-                height: 54px;
+                height: 58px;
                 margin: 0;
-                padding: 0 18px;
+                padding: 0 18px 0 25px;
                 font-size: 15px;
                 text-align: left;
                 background: #fff;
@@ -521,20 +555,6 @@
                 background: #e4e6f0;
             }
 
-            .suggest-button:hover .suggest-chevron {
-                color: #30386c;
-                transform: translateX(2px);
-            }
-
-            .suggest-button .icon {
-                box-sizing: border-box;
-                width: 32px;
-                height: 32px;
-                padding: 6px;
-                border-radius: 50%;
-                background: rgba(48, 56, 108, 0.1);
-            }
-
             .suggest-text {
                 flex: 1;
             }
@@ -542,12 +562,24 @@
             .suggest-room {
                 font-size: 22px;
                 font-weight: 700;
+                margin-right: 3px;
             }
 
-            .suggest-chevron {
-                font-size: 22px;
-                color: #b5b8c8;
-                transition: transform 0.15s, color 0.15s;
+            .suggest-go {
+                flex: none;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                width: 60px;
+                height: 40px;
+                padding-left: 0.1em;
+                font-size: 16px;
+                font-weight: 500;
+                letter-spacing: 0.1em;
+                color: #fff;
+                background: #30386c;
+                border-radius: 10px;
             }
 
             /* 高さの低い画面では詰めて表示 */
@@ -569,20 +601,22 @@
                     height: 44px;
                     font-size: 24px;
                 }
+                .entry-row input {
+                    height: 36px;
+                    font-size: 19px;
+                }
                 .card #goButton {
-                    height: 40px;
+                    height: 36px;
                 }
                 .suggest-button {
-                    height: 42px;
-                    padding: 0 14px;
-                }
-                .suggest-button .icon {
-                    width: 28px;
-                    height: 28px;
-                    padding: 5px;
+                    height: 46px;
+                    padding: 0 14px 0 21px;
                 }
                 .suggest-room {
                     font-size: 19px;
+                }
+                .suggest-go {
+                    height: 36px;
                 }
             }
 
@@ -646,7 +680,7 @@
                 justify-content: center;
                 gap: 10px;
                 width: 100%;
-                height: 54px;
+                height: 58px;
                 margin: 0;
                 padding: 0 18px;
                 font-size: 15px;
@@ -843,12 +877,6 @@
                 .suggest-button:active {
                     background: #303038;
                 }
-                .suggest-button:hover .suggest-chevron {
-                    color: #c5cbf5;
-                }
-                .suggest-button .icon {
-                    background: rgba(154, 162, 224, 0.18);
-                }
                 .bottom-link-label {
                     color: #fff;
                 }
@@ -962,7 +990,13 @@
         <main>
             <div class="entry">
                 <div class="card">
-                    <h2 class="card-title">番号を入力して出席</h2>
+                    <h2 class="card-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />
+                        </svg>
+                        番号から出席
+                    </h2>
+                    <div class="entry-row">
                     <input
                         type="text"
                         id="numberInput"
@@ -973,9 +1007,16 @@
                     />
                     <!-- 履歴から出席するのが主なので、開いたときにキーボードを出さない (autofocus 無効化) -->
                     <button id="goButton">出席</button>
+                    </div>
                 </div>
                 <div class="card suggest" id="suggest" hidden>
-                    <h2 class="card-title">履歴から出席</h2>
+                    <h2 class="card-title">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                            <path d="M3 3v5h5M12 7v5l3 3" />
+                        </svg>
+                        履歴から出席
+                    </h2>
                     <div id="suggestList"></div>
                 </div>
                 <div class="card install" id="installCard" hidden>
@@ -1092,7 +1133,6 @@
             function jump() {
                 const value = input.value.trim();
                 if (value !== "") go(value);
-                // 出席したら入力欄をクリア
                 input.value = "";
             }
 
@@ -1112,10 +1152,8 @@
                     row.innerHTML =
                         '<div class="suggest-delete" aria-hidden="true"><span>削除</span></div>' +
                         '<button class="suggest-button">' +
-                        '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
-                        '<path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 3" /></svg>' +
-                        '<span class="suggest-text"><span class="suggest-room"></span>に出席</span>' +
-                        '<span class="suggest-chevron" aria-hidden="true">›</span></button>';
+                        '<span class="suggest-text"><span class="suggest-room"></span>教室</span>' +
+                        '<span class="suggest-go" aria-hidden="true">出席</span></button>';
                     row.querySelector(".suggest-room").textContent = room;
                     const b = row.querySelector(".suggest-button");
                     b.addEventListener("click", (e) => {
@@ -1237,7 +1275,6 @@
             // input.addEventListener("blur", jump);
 
             // オートフォーカス (autofocusが効かない環境用)
-            // 履歴から出席するのが主なので、開いたときにキーボードを出さない
             // if (document.activeElement !== input) input.focus();
 
             // メニュー
