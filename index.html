@@ -970,8 +970,8 @@
                         pattern="[0-9]*"
                         placeholder="教室番号"
                         aria-label="教室番号"
-                        autofocus
                     />
+                    <!-- 履歴から出席するのが主なので、開いたときにキーボードを出さない (autofocus 無効化) -->
                     <button id="goButton">出席</button>
                 </div>
                 <div class="card suggest" id="suggest" hidden>
@@ -1092,6 +1092,8 @@
             function jump() {
                 const value = input.value.trim();
                 if (value !== "") go(value);
+                // 出席したら入力欄をクリア
+                input.value = "";
             }
 
             // 今の時間に出席できる過去の教室を、ありそうな順に表示
@@ -1235,7 +1237,8 @@
             // input.addEventListener("blur", jump);
 
             // オートフォーカス (autofocusが効かない環境用)
-            if (document.activeElement !== input) input.focus();
+            // 履歴から出席するのが主なので、開いたときにキーボードを出さない
+            // if (document.activeElement !== input) input.focus();
 
             // メニュー
             const menuButton = document.getElementById("menuButton");
